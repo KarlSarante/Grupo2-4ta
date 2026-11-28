@@ -82,6 +82,8 @@ function FinancePanel({ usuario, token, onLogout }) {
     const hoy = new Date();
     return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}`;
   });
+  const [mesInicialPresupuestos, setMesInicialPresupuestos] =
+    useState(null);
 
   // Mes maximo permitido.
   const hoySelector = new Date();
@@ -627,6 +629,16 @@ function FinancePanel({ usuario, token, onLogout }) {
     cambiarPestana("historial");
   }
 
+  function abrirPresupuestosDesdeDashboard() {
+    setMesInicialPresupuestos(mesSeleccionado);
+    cambiarPestana("presupuestos");
+  }
+
+  function abrirPresupuestosDesdeSidebar() {
+    setMesInicialPresupuestos(null);
+    cambiarPestana("presupuestos");
+  }
+
   function cambiarPestana(pestana) {
     setMensajeIngreso("");
     setPestanaActiva(pestana);
@@ -765,7 +777,11 @@ function FinancePanel({ usuario, token, onLogout }) {
                   ? "page"
                   : undefined
               }
-              onClick={() => cambiarPestana(pestana.id)}
+              onClick={() =>
+                pestana.id === "presupuestos"
+                  ? abrirPresupuestosDesdeSidebar()
+                  : cambiarPestana(pestana.id)
+              }
             >
               <svg
                 className="fintrack-nav-icono"
@@ -1072,6 +1088,9 @@ function FinancePanel({ usuario, token, onLogout }) {
             cargando={cargandoTransacciones}
             error={errorTransacciones}
             onVerHistorial={abrirHistorialCompleto}
+            token={token}
+            onVerPresupuestos={abrirPresupuestosDesdeDashboard}
+            onSesionExpirada={onLogout}
           />
         )}
 
@@ -1130,7 +1149,20 @@ function FinancePanel({ usuario, token, onLogout }) {
                           </span>
                         </td>
 
-                        <td>
+                        <td
+                          className={
+                            transaccion.tipo === "ingreso"
+                              ? "fintrack-monto-ingreso"
+                              : transaccion.tipo === "gasto"
+                                ? "fintrack-monto-gasto"
+                                : "fintrack-monto-desconocido"
+                          }
+                        >
+                          {transaccion.tipo === "ingreso"
+                            ? "+"
+                            : transaccion.tipo === "gasto"
+                              ? "-"
+                              : ""}
                           {new Intl.NumberFormat("es-DO", {
                             style: "currency",
                             currency: "DOP",
@@ -1885,6 +1917,7 @@ function FinancePanel({ usuario, token, onLogout }) {
         {pestanaActiva === "presupuestos" && (
           <PresupuestosPanel
             token={token}
+            mesInicial={mesInicialPresupuestos}
             onPresupuestoEliminado={() => {
               setAvisosPresupuesto([]);
               setAdvertenciaPresupuesto("");

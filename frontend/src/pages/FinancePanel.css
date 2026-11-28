@@ -2428,3 +2428,13 @@ button.fintrack-eliminar-transaccion {
   box-sizing: border-box;
   resize: vertical;
 }
+
+/* HU035: importes del historial completo */
+
+.fintrack-usuario .fintrack-contenido .historial-seccion .historial-tabla .fintrack-monto-ingreso {
+  color: #51c78d;
+}
+
+.fintrack-usuario .fintrack-contenido .historial-seccion .historial-tabla .fintrack-monto-gasto {
+  color: #f47d79;
+}

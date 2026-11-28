@@ -584,3 +584,262 @@
   .fintrack-dashboard .fintrack-indicador-lectura strong { font-size: clamp(22px, 6vw, 32px); }
   .fintrack-dashboard .fintrack-limite-dialogo { padding: 18px; }
 }
+
+
+/* HU035: resumen mensual de presupuestos */
+
+.fintrack-dashboard .fintrack-resumen-presupuestos {
+  container-name: resumen-presupuestos;
+  container-type: inline-size;
+  min-width: 0;
+  margin-top: 20px;
+  padding: 21px 23px;
+  background: linear-gradient(145deg, #155540, #0b4235);
+  border: 1px solid #386e5b;
+  border-radius: 18px;
+  box-shadow: 0 10px 30px #00241b35;
+  color: #fff;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuestos-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 18px;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuestos-cabecera h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #fff;
+}
+
+.fintrack-dashboard button.fintrack-resumen-presupuestos-enlace {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: auto;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
+  color: #c9fa55;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fintrack-dashboard button.fintrack-resumen-presupuestos-enlace:hover:not(:disabled) {
+  background: transparent;
+  color: #c9fa55;
+  text-decoration: underline;
+}
+
+.fintrack-dashboard button.fintrack-resumen-presupuestos-enlace:focus-visible,
+.fintrack-dashboard button.fintrack-resumen-presupuestos-reintentar:focus-visible {
+  outline: 2px solid #c9fa55;
+  outline-offset: 4px;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuestos-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  min-width: 0;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuesto-item,
+.fintrack-dashboard .fintrack-resumen-presupuestos-skeleton {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuesto-info {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuesto-nombre {
+  min-width: 0;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuesto-porcentaje {
+  flex-shrink: 0;
+  color: var(--resumen-presupuesto-color, #51c78d);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuesto-item.es-normal {
+  --resumen-presupuesto-color: #51c78d;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuesto-item.es-medio {
+  --resumen-presupuesto-color: #e4ba59;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuesto-item.es-alto {
+  --resumen-presupuesto-color: #f09a5c;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuesto-item.es-agotado,
+.fintrack-dashboard .fintrack-resumen-presupuesto-item.es-excedido {
+  --resumen-presupuesto-color: #f47d79;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuesto-barra {
+  width: 100%;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #315141;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuesto-progreso {
+  height: 100%;
+  max-width: 100%;
+  border-radius: inherit;
+  background: var(--resumen-presupuesto-color, #51c78d);
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuesto-montos {
+  min-width: 0;
+  color: #bdd5cc;
+  font-size: 12px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuestos-estado {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px 0;
+  color: #bdd5cc;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuestos-estado p {
+  margin: 0;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuestos-estado strong {
+  color: #fff;
+  font-weight: 600;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuestos-estado svg {
+  display: block;
+  margin: 0 auto 8px;
+  color: #bdd5cc;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuestos-estado.es-error svg {
+  color: #f47d79;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuestos-estado [role="alert"] {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.fintrack-dashboard button.fintrack-resumen-presupuestos-reintentar {
+  width: auto;
+  min-height: 36px;
+  margin: 4px 0 0;
+  padding: 8px 16px;
+  border: 1px solid #386e5b;
+  border-radius: 8px;
+  background: #176b45;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fintrack-dashboard button.fintrack-resumen-presupuestos-reintentar:hover:not(:disabled) {
+  background: #125536;
+  color: #fff;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuestos-skeleton .fintrack-resumen-presupuesto-info span {
+  display: block;
+  height: 14px;
+  border-radius: 4px;
+  background: #386e5b;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuestos-skeleton .fintrack-resumen-presupuesto-info span:first-child {
+  width: 45%;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuestos-skeleton .fintrack-resumen-presupuesto-info span:last-child {
+  width: 20%;
+}
+
+.fintrack-dashboard .fintrack-resumen-presupuestos-skeleton .fintrack-resumen-presupuesto-montos span {
+  display: block;
+  width: 70%;
+  height: 11px;
+  border-radius: 4px;
+  background: #386e5b;
+}
+
+@container resumen-presupuestos (max-width: 520px) {
+  .fintrack-dashboard .fintrack-resumen-presupuestos-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .fintrack-dashboard .fintrack-resumen-presupuestos-cabecera h2 {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 680px) {
+  .fintrack-dashboard .fintrack-resumen-presupuestos {
+    padding: 16px;
+  }
+}
+
+/* Fin HU035: resumen mensual de presupuestos */
+
+/* HU035: importes de transacciones recientes */
+
+.fintrack-dashboard .fintrack-historial-tabla .fintrack-monto-ingreso {
+  color: #51c78d;
+}
+
+.fintrack-dashboard .fintrack-historial-tabla .fintrack-monto-gasto {
+  color: #f47d79;
+}

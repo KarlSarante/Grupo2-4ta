@@ -101,8 +101,13 @@ function validarFormulario(formulario) {
   return errores;
 }
 
-export default function PresupuestosPanel({ token, onPresupuestoEliminado }) {
-  const [mes, setMes] = useState(mesLocal);
+export default function PresupuestosPanel({ token, onPresupuestoEliminado, mesInicial = null }) {
+  const [mes, setMes] = useState(() =>
+    typeof mesInicial === "string" &&
+    /^\d{4}-(0[1-9]|1[0-2])$/.test(mesInicial)
+      ? mesInicial
+      : mesLocal()
+  );
   const [presupuestos, setPresupuestos] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -113,7 +118,7 @@ export default function PresupuestosPanel({ token, onPresupuestoEliminado }) {
   const [formularioVisible, setFormularioVisible] = useState(false);
   const [editando, setEditando] = useState(false);
   const [formulario, setFormulario] = useState(() =>
-    datosIniciales(mesLocal())
+    datosIniciales(mes)
   );
   const [errores, setErrores] = useState({});
   const [guardando, setGuardando] = useState(false);

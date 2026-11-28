@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import "./Dashboard.css";
 import KpiIcon from "./KpiIcon";
+import { obtenerPresupuestos } from "../../services/presupuestoService.js";
+import { calcularProyeccionPresupuesto } from "../../utils/presupuestoUtils.js";
 
 const tarjetas = [
   { id: "balance", titulo: "Balance" },
@@ -13,7 +15,353 @@ const formatoMoneda = new Intl.NumberFormat("es-DO", {
   currency: "DOP",
 });
 
-function Dashboard({ transacciones = [], transaccionesHistoricas = [], mesSeleccionado, cargando = false, error = "", onVerHistorial, limiteGastos = null, cargandoLimite = false, errorLimite = "", onGuardarLimite }) {
+// HU035: validacion y resumen de presupuestos del mes.
+function procesarResumenPresupuestos(presupuestos, mes) {
+  if (!Array.isArray(presupuestos)) {
+    throw new Error("Respuesta presupuestaria invalida.");
+  }
+
+  const ids = new Set();
+  const categorias = new Set();
+
+  const registros = presupuestos.map((presupuesto) => {
+    if (
+      !presupuesto ||
+      typeof presupuesto !== "object" ||
+      Array.isArray(presupuesto) ||
+      !Number.isSafeInteger(presupuesto.id) ||
+      presupuesto.id <= 0 ||
+      !Number.isSafeInteger(presupuesto.categoria_id) ||
+      presupuesto.categoria_id <= 0 ||
+      typeof presupuesto.categoria !== "string" ||
+      presupuesto.categoria.trim() === "" ||
+      presupuesto.mes !== mes ||
+      ids.has(presupuesto.id) ||
+      categorias.has(presupuesto.categoria_id)
+    ) {
+      throw new Error("Registro presupuestario invalido.");
+    }
+
+    const calculo = calcularProyeccionPresupuesto(presupuesto);
+
+    if (!calculo || !Number.isFinite(calculo.porcentaje)) {
+      throw new Error("Calculo presupuestario invalido.");
+    }
+
+    ids.add(presupuesto.id);
+    categorias.add(presupuesto.categoria_id);
+
+    return {
+      id: presupuesto.id,
+      categoriaId: presupuesto.categoria_id,
+      categoria: presupuesto.categoria.trim(),
+      ...calculo,
+    };
+  });
+
+  return registros
+    .sort(
+      (a, b) =>
+        b.porcentaje - a.porcentaje ||
+        a.categoria.localeCompare(b.categoria, "es-DO") ||
+        a.id - b.id
+    )
+    .slice(0, 4);
+}
+
+// HU035: consulta mensual independiente del resto del Dashboard.
+function useConsultaPresupuestos(mes, token) {
+  const [consulta, setConsulta] = useState({
+    mes,
+    token,
+    id: 0,
+  });
+  const [resultado, setResultado] = useState(null);
+
+  const cambioConsulta =
+    consulta.mes !== mes || consulta.token !== token;
+
+  if (cambioConsulta) {
+    setConsulta({
+      mes,
+      token,
+      id: consulta.id + 1,
+    });
+  }
+
+  const idConsulta = consulta.id;
+
+  useEffect(() => {
+    if (!mes || !token) return undefined;
+
+    let activo = true;
+
+    async function consultar() {
+      try {
+        const respuesta = await obtenerPresupuestos(mes);
+
+        if (!activo) return;
+
+        const presupuestos = procesarResumenPresupuestos(
+          respuesta?.presupuestos,
+          mes
+        );
+
+        setResultado({
+          id: idConsulta,
+          presupuestos,
+          error: "",
+          estadoHttp: null,
+        });
+      } catch (errorConsulta) {
+        if (!activo) return;
+
+        const estadoHttp = errorConsulta?.status ?? null;
+
+        setResultado({
+          id: idConsulta,
+          presupuestos: [],
+          error:
+            estadoHttp === 401
+              ? "Tu sesi\u00f3n ha expirado."
+              : estadoHttp === 403
+                ? "No tienes permisos para consultar los presupuestos."
+                : "No se pudieron cargar los presupuestos.",
+          estadoHttp,
+        });
+      }
+    }
+
+    consultar();
+
+    return () => {
+      activo = false;
+    };
+  }, [mes, token, idConsulta]);
+
+  const vigente =
+    Boolean(mes && token) &&
+    !cambioConsulta &&
+    resultado !== null &&
+    resultado.id === idConsulta;
+
+  return {
+    presupuestos: vigente ? resultado.presupuestos : [],
+    cargandoPresupuestos: !vigente,
+    errorPresupuestos: vigente ? resultado.error : "",
+    estadoHttpPresupuestos: vigente ? resultado.estadoHttp : null,
+    reintentarPresupuestos: () =>
+      setConsulta((anterior) => ({
+        ...anterior,
+        id: anterior.id + 1,
+      })),
+  };
+}
+
+// HU035: presentacion del resumen presupuestario.
+const formatoPorcentajePresupuesto = new Intl.NumberFormat("es-DO", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+const estadosResumenPresupuesto = {
+  normal: "Dentro del limite",
+  medio: "Advertencia",
+  alto: "Alerta alta",
+  agotado: "Presupuesto agotado",
+  excedido: "Presupuesto excedido",
+};
+
+function IconoEstadoPresupuestos({ error = false }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="32"
+      height="32"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {error ? (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v6" />
+          <path d="M12 17h.01" />
+        </>
+      ) : (
+        <>
+          <path d="M20 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-2" />
+          <path d="M3 7h15" />
+          <path d="M21 8h-6a4 4 0 0 0 0 8h6z" />
+          <path d="M16 12h.01" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function ResumenPresupuestos({
+  presupuestos,
+  cargandoPresupuestos,
+  errorPresupuestos,
+  reintentarPresupuestos,
+  onVerPresupuestos,
+}) {
+  return (
+    <section
+      className="fintrack-resumen-presupuestos"
+      aria-labelledby="fintrack-resumen-presupuestos-titulo"
+      aria-busy={cargandoPresupuestos}
+    >
+      <header className="fintrack-resumen-presupuestos-cabecera">
+        <h2 id="fintrack-resumen-presupuestos-titulo">
+          Presupuestos mensuales
+        </h2>
+
+        <button
+          type="button"
+          className="fintrack-resumen-presupuestos-enlace"
+          onClick={onVerPresupuestos}
+        >
+          Ver todos
+        </button>
+      </header>
+
+      {cargandoPresupuestos ? (
+        <>
+          <div
+            className="fintrack-resumen-presupuestos-grid"
+            aria-hidden="true"
+          >
+            {[0, 1, 2, 3].map((indice) => (
+              <div
+                key={indice}
+                className="fintrack-resumen-presupuestos-skeleton"
+              >
+                <div className="fintrack-resumen-presupuesto-info">
+                  <span />
+                  <span />
+                </div>
+                <div className="fintrack-resumen-presupuesto-barra" />
+                <div className="fintrack-resumen-presupuesto-montos">
+                  <span />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <p
+            className="fintrack-resumen-presupuestos-estado"
+            role="status"
+          >
+            Cargando presupuestos...
+          </p>
+        </>
+      ) : errorPresupuestos ? (
+        <div
+          className="fintrack-resumen-presupuestos-estado es-error"
+        >
+          <div role="alert">
+            <IconoEstadoPresupuestos error />
+            <p><strong>{errorPresupuestos}</strong></p>
+            <p>Intenta realizar la consulta nuevamente.</p>
+          </div>
+
+          <button
+            type="button"
+            className="fintrack-resumen-presupuestos-reintentar"
+            onClick={reintentarPresupuestos}
+          >
+            Reintentar
+          </button>
+        </div>
+      ) : presupuestos.length === 0 ? (
+        <div
+          className="fintrack-resumen-presupuestos-estado"
+          role="status"
+        >
+          <IconoEstadoPresupuestos />
+          <p>
+            <strong>No hay presupuestos para este mes</strong>
+          </p>
+          <p>
+            Puedes crear un presupuesto desde la secci&oacute;n Presupuestos.
+          </p>
+        </div>
+      ) : (
+        <div className="fintrack-resumen-presupuestos-grid">
+          {presupuestos.map((presupuesto) => {
+            const porcentaje = formatoPorcentajePresupuesto.format(
+              presupuesto.porcentaje
+            );
+
+            const estado = estadosResumenPresupuesto[presupuesto.estado];
+
+            return (
+              <div
+                key={presupuesto.id}
+                className={
+                  `fintrack-resumen-presupuesto-item es-${presupuesto.estado}`
+                }
+              >
+                <div className="fintrack-resumen-presupuesto-info">
+                  <span className="fintrack-resumen-presupuesto-nombre">
+                    {presupuesto.categoria}
+                  </span>
+
+                  <span className="fintrack-resumen-presupuesto-porcentaje">
+                    {porcentaje}%
+                  </span>
+                </div>
+
+                <div
+                  className="fintrack-resumen-presupuesto-barra"
+                  role="progressbar"
+                  aria-label={`Consumo de ${presupuesto.categoria}`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={presupuesto.porcentajeBarra}
+                  aria-valuetext={`${porcentaje}%. ${estado}`}
+                >
+                  <div
+                    className="fintrack-resumen-presupuesto-progreso"
+                    style={{
+                      width: `${presupuesto.porcentajeBarra}%`,
+                    }}
+                  />
+                </div>
+
+                <div className="fintrack-resumen-presupuesto-montos">
+                  {formatoMoneda.format(
+                    presupuesto.gastadoCentavos / 100
+                  )}
+                  {" / "}
+                  {formatoMoneda.format(
+                    presupuesto.limiteCentavos / 100
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Dashboard({ transacciones = [], transaccionesHistoricas = [], mesSeleccionado, cargando = false, error = "", onVerHistorial, limiteGastos = null, cargandoLimite = false, errorLimite = "", onGuardarLimite, token = null, onVerPresupuestos, onSesionExpirada }) {
+  const resumenPresupuestos = useConsultaPresupuestos(mesSeleccionado, token);
+
+  useEffect(() => {
+    if (resumenPresupuestos.estadoHttpPresupuestos === 401) {
+      onSesionExpirada?.();
+    }
+  }, [resumenPresupuestos.estadoHttpPresupuestos, onSesionExpirada]);
+
   // Estado local del dialogo de presupuesto.
   const [dialogoAbierto, setDialogoAbierto] = useState(false);
   const [montoEditado, setMontoEditado] = useState("");
@@ -143,7 +491,7 @@ const valores = {
     10000,
     Math.ceil(Math.max(...mesesFlujo.map((mes) => mes.monto)) / 5000) * 5000
   );
-  const recientes = transacciones.slice(0, 5);
+  const recientes = transacciones.slice(0, 3);
   // Consumo mensual real y categoria de mayor gasto.
   const porcentajeConsumo = limiteValido ? (totales.gastos / limiteNumerico) * 100 : 0;
   const porcentajeAguja = Math.min(100, Math.max(0, porcentajeConsumo));
@@ -260,7 +608,22 @@ const valores = {
                             : "Tipo desconocido"}
                       </span>
                     </td>
-                    <td>{formatoMoneda.format(Number(transaccion.monto))}</td>
+                    <td
+                      className={
+                        transaccion.tipo === "ingreso"
+                          ? "fintrack-monto-ingreso"
+                          : transaccion.tipo === "gasto"
+                            ? "fintrack-monto-gasto"
+                            : "fintrack-monto-desconocido"
+                      }
+                    >
+                      {transaccion.tipo === "ingreso"
+                        ? "+"
+                        : transaccion.tipo === "gasto"
+                          ? "-"
+                          : ""}
+                      {formatoMoneda.format(Number(transaccion.monto))}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -268,6 +631,13 @@ const valores = {
           </div>
         )}
       </section>
+      {typeof onVerPresupuestos === "function" && (
+        <ResumenPresupuestos
+          {...resumenPresupuestos}
+          onVerPresupuestos={onVerPresupuestos}
+        />
+      )}
+
       <div className="fintrack-graficas-v12">
         <section className="fintrack-flujo-ingresos" aria-labelledby="fintrack-flujo-titulo">
           <div className="fintrack-flujo-cabecera">
