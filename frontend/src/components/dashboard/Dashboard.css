@@ -843,3 +843,80 @@
 .fintrack-dashboard .fintrack-historial-tabla .fintrack-monto-gasto {
   color: #f47d79;
 }
+
+.fintrack-dashboard .fintrack-cuadre-mensual {
+  min-width: 0;
+  margin-top: 20px;
+  margin-bottom: 20px;
+  padding: 21px 23px;
+  background: linear-gradient(
+    145deg,
+    #155540,
+    #0b4235
+  );
+  border: 1px solid #386e5b;
+  border-radius: 18px;
+  box-shadow: 0 10px 30px #00241b35;
+}
+
+.fintrack-dashboard .fintrack-cuadre-titulo {
+  margin: 0 0 18px;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.fintrack-dashboard .fintrack-cuadre-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fintrack-dashboard .fintrack-cuadre-item {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fintrack-dashboard .fintrack-cuadre-item + .fintrack-cuadre-item {
+  padding-left: 24px;
+  border-left: 1px solid #386e5b;
+}
+
+.fintrack-dashboard .fintrack-cuadre-etiqueta {
+  color: #bdd5cc;
+  font-size: 14px;
+}
+
+.fintrack-dashboard .fintrack-cuadre-valor {
+  color: #ffffff;
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.fintrack-dashboard .fintrack-cuadre-descripcion,
+.fintrack-dashboard .fintrack-cuadre-estado {
+  color: #bdd5cc;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.fintrack-dashboard .fintrack-cuadre-estado {
+  min-height: 1.4em;
+}
+
+.fintrack-dashboard .fintrack-cuadre-item.es-superavit
+.fintrack-cuadre-valor,
+.fintrack-dashboard .fintrack-cuadre-item.es-superavit
+.fintrack-cuadre-estado {
+  color: #51c78d;
+}
+
+.fintrack-dashboard .fintrack-cuadre-item.es-deficit
+.fintrack-cuadre-valor,
+.fintrack-dashboard .fintrack-cuadre-item.es-deficit
+.fintrack-cuadre-estado {
+  color: #f47d79;
+}

@@ -464,6 +464,37 @@ const balanceAcumulado = transaccionesHistoricas.reduce(
   0
 );
 
+  const resultadoMensualCentavos =
+    Math.round(totales.ingresos * 100) -
+    Math.round(totales.gastos * 100);
+
+  const balanceInicialCentavos =
+    Math.round(balanceAcumulado * 100) -
+    resultadoMensualCentavos;
+
+  const resultadoMensual = resultadoMensualCentavos / 100;
+  const balanceInicial = balanceInicialCentavos / 100;
+
+  const estadoCuadre =
+    resultadoMensualCentavos > 0
+      ? "superavit"
+      : resultadoMensualCentavos < 0
+        ? "deficit"
+        : "equilibrio";
+
+  const textoEstadoCuadre = {
+    superavit: "Superávit mensual",
+    deficit: "Déficit mensual",
+    equilibrio: "Equilibrio mensual",
+  }[estadoCuadre];
+
+  const cuadreDisponible = !cargando && !error;
+
+  const resultadoMensualFormateado =
+    resultadoMensualCentavos > 0
+      ? `+${formatoMoneda.format(resultadoMensual)}`
+      : formatoMoneda.format(resultadoMensual);
+
 const valores = {
   balance: balanceAcumulado,
   ingresos: totales.ingresos,
@@ -537,6 +568,59 @@ const valores = {
           </article>
         ))}
       </div>
+
+      <section
+        className="fintrack-cuadre-mensual"
+        aria-labelledby="fintrack-cuadre-titulo"
+        aria-busy={cargando}
+      >
+        <h2
+          id="fintrack-cuadre-titulo"
+          className="fintrack-cuadre-titulo"
+        >
+          Cuadre mensual
+        </h2>
+
+        <div className="fintrack-cuadre-grid">
+          <div className="fintrack-cuadre-item">
+            <span className="fintrack-cuadre-etiqueta">
+              Balance inicial
+            </span>
+
+            <strong className="fintrack-cuadre-valor">
+              {cuadreDisponible
+                ? formatoMoneda.format(balanceInicial)
+                : "—"}
+            </strong>
+
+            <span className="fintrack-cuadre-descripcion">
+              Saldo al comenzar el mes
+            </span>
+          </div>
+
+          <div
+            className={`fintrack-cuadre-item ${
+              cuadreDisponible
+                ? `es-${estadoCuadre}`
+                : ""
+            }`}
+          >
+            <span className="fintrack-cuadre-etiqueta">
+              Resultado mensual
+            </span>
+
+            <strong className="fintrack-cuadre-valor">
+              {cuadreDisponible
+                ? resultadoMensualFormateado
+                : "—"}
+            </strong>
+
+            <span className="fintrack-cuadre-estado">
+              {cuadreDisponible ? textoEstadoCuadre : ""}
+            </span>
+          </div>
+        </div>
+      </section>
 
       <section className="fintrack-historial" aria-labelledby="fintrack-historial-titulo">
         <div className="fintrack-historial-cabecera">
