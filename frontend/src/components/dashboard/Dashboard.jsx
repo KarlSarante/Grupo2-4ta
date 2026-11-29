@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import "./Dashboard.css";
 import KpiIcon from "./KpiIcon";
 import { obtenerPresupuestos } from "../../services/presupuestoService.js";
 import { calcularProyeccionPresupuesto } from "../../utils/presupuestoUtils.js";
+import { generarReporteMensualPDF } from "../../utils/reporteMensualPDF.js";
 
 const tarjetas = [
   { id: "balance", titulo: "Balance" },
@@ -65,8 +67,7 @@ function procesarResumenPresupuestos(presupuestos, mes) {
         b.porcentaje - a.porcentaje ||
         a.categoria.localeCompare(b.categoria, "es-DO") ||
         a.id - b.id
-    )
-    .slice(0, 4);
+    );
 }
 
 // HU035: consulta mensual independiente del resto del Dashboard.
@@ -294,7 +295,7 @@ function ResumenPresupuestos({
         </div>
       ) : (
         <div className="fintrack-resumen-presupuestos-grid">
-          {presupuestos.map((presupuesto) => {
+          {presupuestos.slice(0, 4).map((presupuesto) => {
             const porcentaje = formatoPorcentajePresupuesto.format(
               presupuesto.porcentaje
             );
@@ -353,7 +354,7 @@ function ResumenPresupuestos({
   );
 }
 
-function Dashboard({ transacciones = [], transaccionesHistoricas = [], mesSeleccionado, cargando = false, error = "", onVerHistorial, limiteGastos = null, cargandoLimite = false, errorLimite = "", onGuardarLimite, token = null, onVerPresupuestos, onSesionExpirada }) {
+function Dashboard({ transacciones = [], transaccionesHistoricas = [], mesSeleccionado, cargando = false, error = "", onVerHistorial, limiteGastos = null, cargandoLimite = false, errorLimite = "", onGuardarLimite, token = null, onVerPresupuestos, onSesionExpirada, contenedorReporte = null }) {
   const resumenPresupuestos = useConsultaPresupuestos(mesSeleccionado, token);
 
   useEffect(() => {
@@ -369,6 +370,11 @@ function Dashboard({ transacciones = [], transaccionesHistoricas = [], mesSelecc
   const [errorFormulario, setErrorFormulario] = useState("");
   const campoMontoRef = useRef(null);
   const botonEditarRef = useRef(null);
+
+  // HU033: estado local de generacion del reporte mensual.
+  const [generandoPDF, setGenerandoPDF] = useState(false);
+  const [errorPDF, setErrorPDF] = useState("");
+  const generacionPDFEnCurso = useRef(false);
   const limiteNumerico = limiteGastos == null ? NaN : Number(limiteGastos.monto);
   const limiteValido = Number.isFinite(limiteNumerico) && limiteNumerico > 0;
 
@@ -490,6 +496,67 @@ const balanceAcumulado = transaccionesHistoricas.reduce(
 
   const cuadreDisponible = !cargando && !error;
 
+  // HU033: disponibilidad y descarga del reporte mensual.
+  const reporteDisponible =
+    Boolean(mesSeleccionado && token) &&
+    cuadreDisponible &&
+    !resumenPresupuestos.cargandoPresupuestos &&
+    !resumenPresupuestos.errorPresupuestos;
+
+  async function manejarDescargaPDF() {
+    if (!reporteDisponible || generacionPDFEnCurso.current) {
+      return;
+    }
+
+    generacionPDFEnCurso.current = true;
+    setGenerandoPDF(true);
+    setErrorPDF("");
+
+    try {
+      const datosReporte = {
+        mes: mesSeleccionado,
+        fechaGeneracion: new Date(),
+
+        cuadre: {
+          balanceInicial,
+          ingresos: totales.ingresos,
+          gastos: totales.gastos,
+          resultadoMensual,
+          balanceFinal: balanceAcumulado,
+          estado: estadoCuadre,
+          textoEstado: textoEstadoCuadre,
+        },
+
+        transacciones: transacciones.map((transaccion) => ({
+          fecha: String(transaccion.fecha).slice(0, 10),
+          descripcion: transaccion.descripcion || "Sin descripción",
+          categoria: transaccion.categoria || "Sin categoría",
+          tipo: transaccion.tipo,
+          monto: Number(transaccion.monto),
+        })),
+
+        presupuestos: resumenPresupuestos.presupuestos.map(
+          (presupuesto) => ({
+            categoria: presupuesto.categoria,
+            limiteCentavos: presupuesto.limiteCentavos,
+            gastadoCentavos: presupuesto.gastadoCentavos,
+            porcentaje: presupuesto.porcentaje,
+            estado: presupuesto.estado,
+          })
+        ),
+      };
+
+      await generarReporteMensualPDF(datosReporte);
+    } catch {
+      setErrorPDF(
+        "No se pudo generar el reporte. Inténtalo nuevamente."
+      );
+    } finally {
+      generacionPDFEnCurso.current = false;
+      setGenerandoPDF(false);
+    }
+  }
+
   const resultadoMensualFormateado =
     resultadoMensualCentavos > 0
       ? `+${formatoMoneda.format(resultadoMensual)}`
@@ -548,6 +615,46 @@ const valores = {
 
   return (
     <section className="fintrack-dashboard" aria-label="Resumen financiero">
+      {contenedorReporte &&
+        createPortal(
+          <>
+            <button
+              type="button"
+              className="fintrack-descargar-pdf"
+              disabled={!reporteDisponible || generandoPDF}
+              onClick={manejarDescargaPDF}
+              aria-busy={generandoPDF}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="17"
+                height="17"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3v12m-5-5 5 5 5-5" />
+                <path d="M5 16v4h14v-4" />
+              </svg>
+
+              <span>
+                {generandoPDF ? "Generando PDF..." : "Descargar PDF"}
+              </span>
+            </button>
+
+            {(error || resumenPresupuestos.errorPresupuestos || errorPDF) && (
+              <p className="fintrack-reporte-error" role="alert">
+                {error || resumenPresupuestos.errorPresupuestos
+                  ? "No se pudieron cargar todos los datos del reporte."
+                  : errorPDF}
+              </p>
+            )}
+          </>,
+          contenedorReporte
+        )}
       <div className="fintrack-kpis">
         {tarjetas.map((tarjeta) => (
           <article className="fintrack-kpi" key={tarjeta.id}>

@@ -85,6 +85,8 @@ function FinancePanel({ usuario, token, onLogout }) {
   const [mesInicialPresupuestos, setMesInicialPresupuestos] =
     useState(null);
 
+  const [contenedorReporte, setContenedorReporte] = useState(null);
+
   // Mes maximo permitido.
   const hoySelector = new Date();
   const mesActual = `${hoySelector.getFullYear()}-${String(
@@ -921,6 +923,13 @@ function FinancePanel({ usuario, token, onLogout }) {
           </div>
           )}
 
+          {pestanaActiva === "resumen" && (
+            <div
+              className="fintrack-reporte-contenedor"
+              ref={setContenedorReporte}
+            />
+          )}
+
           {/* Historial global de alertas presupuestarias. */}
           <div className="admin-perfil fintrack-alertas" ref={referenciaAlertas}>
             <button
@@ -1091,6 +1100,7 @@ function FinancePanel({ usuario, token, onLogout }) {
             token={token}
             onVerPresupuestos={abrirPresupuestosDesdeDashboard}
             onSesionExpirada={onLogout}
+            contenedorReporte={contenedorReporte}
           />
         )}
 
