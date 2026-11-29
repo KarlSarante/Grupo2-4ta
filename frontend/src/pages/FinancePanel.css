@@ -2438,3 +2438,78 @@ button.fintrack-eliminar-transaccion {
 .fintrack-usuario .fintrack-contenido .historial-seccion .historial-tabla .fintrack-monto-gasto {
   color: #f47d79;
 }
+
+/* HU-033: Descarga del reporte mensual */
+
+.fintrack-usuario .fintrack-cabecera-v12 .fintrack-reporte-contenedor {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.fintrack-usuario .fintrack-cabecera-v12 button.fintrack-descargar-pdf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  gap: 7px;
+  width: auto;
+  height: 42px;
+  min-height: 42px;
+  margin: 24px 0 0;
+  padding: 10px 13px;
+  border: 0;
+  border-radius: 8px;
+  background: #c9fa55;
+  color: #073c30;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.fintrack-usuario .fintrack-cabecera-v12 button.fintrack-descargar-pdf svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.fintrack-usuario .fintrack-cabecera-v12 button.fintrack-descargar-pdf:hover:not(:disabled) {
+  background: #b6e749;
+  color: #073c30;
+}
+
+.fintrack-usuario .fintrack-cabecera-v12 button.fintrack-descargar-pdf:disabled {
+  background: #386e5b;
+  color: #bdd5cc;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.fintrack-usuario .fintrack-cabecera-v12 button.fintrack-descargar-pdf:focus-visible {
+  outline: 2px solid #c9fa55;
+  outline-offset: 3px;
+}
+
+.fintrack-usuario .fintrack-cabecera-v12 .fintrack-reporte-error {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  box-sizing: border-box;
+  width: 260px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #386e5b;
+  border-radius: 8px;
+  background: #104d3d;
+  color: #f47d79;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* FIN HU-033: Descarga del reporte mensual */
